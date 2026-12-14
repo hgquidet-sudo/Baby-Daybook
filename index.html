@@ -43,7 +43,7 @@ header{background:var(--band);padding:calc(26px + env(safe-area-inset-top)) 0 30
 .since{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px}
 .since div{background:var(--bg);border-radius:18px;padding:12px 14px}
 .since b{display:block;font:600 24px/1.15 Fredoka,sans-serif}
-.since span{color:var(--mute);font-size:14px;font-weight:700}
+.since span{color:var(--mute);font-size:14px;font-weight:700}.since b span{font:inherit;color:inherit}
 .quick{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 .quick button{min-height:96px;font-size:18px;color:light-dark(#fff,#1c1326);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:22px}
 .quick svg{width:34px;height:34px}
@@ -62,7 +62,7 @@ main{padding:26px 0 60px;display:grid;grid-template-columns:minmax(0,1.6fr) minm
 .vw{display:flex;gap:6px;background:var(--card);border-radius:16px;padding:4px}
 .vw button{flex:1;background:none;min-height:40px}.vw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #q{margin-bottom:10px}
-.chips{display:flex;gap:6px;padding-bottom:6px;margin-bottom:6px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%;padding-bottom:6px;margin-bottom:6px}
 .chips button{flex:none;min-height:36px;font-size:14px;padding:0 12px;border:2px solid var(--line);background:var(--bg)}
 .chips button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
 .chips i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
@@ -108,6 +108,8 @@ li.e>button{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) aut
 .note{font-size:13px;color:var(--mute);margin-top:14px}
 dialog{border:0;border-radius:22px;padding:0;width:min(440px,calc(100% - 24px));background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#0008}
+dialog form{position:relative}dialog h2{padding-right:48px}
+.x{position:absolute;top:12px;right:12px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--card);font-size:18px;line-height:1}
 form{padding:22px;display:grid;gap:14px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .seg label{flex:1}
@@ -182,6 +184,7 @@ form{padding:22px;display:grid;gap:14px}
 </main>
 
 <dialog id="gdlg"><form id="gfrm">
+  <button type="button" class="x" aria-label="Close" data-close>✕</button>
   <h2>Baby profile</h2>
   <label class="lbl">Baby's name<input id="pName" autocomplete="off"></label>
   <label class="lbl">Birth date<input type="date" id="pDob"></label>
@@ -204,9 +207,11 @@ form{padding:22px;display:grid;gap:14px}
   <label class="chk"><input type="checkbox" data-s="vax">Vaccines</label>
   <label class="chk"><input type="checkbox" data-s="grow">Growth</label>
   <label class="chk"><input type="checkbox" data-s="sec">Timers with seconds</label>
+  <label class="chk"><input type="checkbox" data-s="lock">Running timers on the lock screen (needs notifications on)</label>
   <div class="acts"><span></span><button type="submit" class="pri">Save</button></div>
 </form></dialog>
 <dialog id="sdlg"><form id="sfrm">
+  <button type="button" class="x" aria-label="Close" data-close>✕</button>
   <h2>Sync between phones</h2>
   <p id="sStat">Not syncing. Entries are only on this phone.</p>
   <div id="sOn" class="hide" style="display:grid;gap:10px">
@@ -223,6 +228,7 @@ form{padding:22px;display:grid;gap:14px}
   <div class="acts"><span></span><button type="button" id="sClose">Close</button></div>
 </form></dialog>
 <dialog id="dlg"><form id="frm" method="dialog">
+  <button type="button" class="x" aria-label="Close" data-close>✕</button>
   <h2 id="dT">Feed</h2>
   <div id="fFeed" class="seg">
     <label><input type="radio" name="sub" value="left"><span>Left</span></label>
@@ -313,7 +319,7 @@ const WHY={checkup:'Check-up',vaccine:'Vaccine',sick:'Sick visit',other:'Doctor 
 const LB=0.453592,IN=2.54,WU=()=>prefs.wu==='lb'?'lb':'kg',HU=()=>prefs.hu==='in'?'in':'cm',fw=kg=>WU()==='lb'?(kg/LB).toFixed(1)+' lb':(+kg.toFixed(2))+' kg',fh=cm=>HU()==='in'?(cm/IN).toFixed(1)+' in':(+cm.toFixed(1))+' cm';
 const FEV=38,K={med:{c:'var(--med)',n:'Medicine'},mile:{c:'var(--mile)',n:'Milestone'},grow:{c:'var(--grow)',n:'Growth'},vax:{c:'var(--vax)',n:'Vaccination'},doc:{c:'var(--doc)',n:'Doctor visit'},temp:{c:'var(--temp)',n:'Temperature'},bath:{c:'var(--bath)',n:'Bath'},pump:{c:'var(--pump)',n:'Pump'},prep:{c:'var(--milk)',n:'Prepared milk'},feed:{c:'var(--feed)',n:'Feed'},sleep:{c:'var(--sleep)',n:'Sleep'},diaper:{c:'var(--diaper)',n:'Diaper'},note:{c:'var(--note)',n:'Note'}};
 const LS='daybook.v1';
-let fb=null,SK='daybook.sync',synced=false,items={},prefs={name:'Baby',rem:{feed:0,pump:0,milk:true},show:{feed:true,sleep:true,diaper:true,pump:false,bath:true,temp:true,doc:true,vax:true,grow:true,sec:true}},day=sod(new Date()),db=null,uid=null,edit=null,kind=null,undo=null,tT=null;
+let fb=null,SK='daybook.sync',synced=false,items={},prefs={name:'Baby',rem:{feed:0,pump:0,milk:true},show:{feed:true,sleep:true,diaper:true,pump:false,bath:true,temp:true,doc:true,vax:true,grow:true,sec:true,lock:true}},day=sod(new Date()),db=null,uid=null,edit=null,kind=null,undo=null,tT=null;
 
 function sod(d){const x=new Date(d);x.setHours(0,0,0,0);return x.getTime()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -360,7 +366,7 @@ function render(){
     .filter(x=>x&&(x[1]!=='—'||['Last feed','Awake for','Last diaper'].includes(x[0]))).map(([a,b,c])=>`<div><span>${a}</span><b>${b}</b><span>${c}</span></div>`).join('');
   for(const k in ICO){const el=$('#ago-'+k);if(!el)continue;const l=all.find(i=>i.k===k&&i.t<=now);
     el.innerHTML=!l?'':l.run?`<span data-live="${l.t}">${dur(now-l.t)}</span>`:esc(now-(l.end||l.t)>864e5?Math.floor((sod(now)-sod(l.end||l.t))/864e5)+'d ago':dur(now-(l.end||l.t))+' ago')}
-  const runs=all.filter(i=>TK.includes(i.k)&&i.run);
+  const runs=all.filter(i=>TK.includes(i.k)&&i.run);runNotifs(runs);
   const preps=all.filter(i=>i.k==='prep'&&!i.st).sort((a,b)=>a.t-b.t);
   $('#run').innerHTML=preps.map(p=>{const left=p.t+LIM[p.milk]-now,bad=left<=0;return `<div class="${bad?'bad':'ok'}">${esc(MN[p.milk]||'Milk')}${p.amt?' '+fa(p.amt):''} · ${bad?'EXPIRED '+dur(-left)+' ago — throw away':'use within '+dur(left)+' (by '+hm(p.t+LIM[p.milk])+')'}${bad?'':`<button data-fed="${esc(p.id)}">Fed</button>`}<button data-dis="${esc(p.id)}">Discard</button></div>`}).join('')+runs.map(r=>`<div>${r.k==='sleep'?'Sleeping':r.k==='pump'?'Pumping ('+esc(PS[r.side]||'')+')':'Feeding ('+esc(r.sub)+')'} · <span data-live="${r.t}">${dur(now-r.t)}</span><button data-stop="${esc(r.id)}">Stop</button></div>`).join('');
   timeline(all,now);
@@ -420,7 +426,7 @@ $('#run').addEventListener('click',e=>{const d=e.target.dataset;if(d.stop)stop(d
   if(d.dis){const p={...items[d.dis]};put({...p,st:'discarded',done:Date.now()});toast('Milk discarded',()=>put(p))}});
 $('#list').addEventListener('click',e=>{const id=e.target.closest('[data-ed]')?.dataset.ed;if(id)open(items[id].k,items[id])});
 $('#frm').addEventListener('submit',e=>{e.preventDefault();const prev=edit&&{...edit},it=read();$('#dlg').close();put(it);toast(prev?'Entry updated':`${K[it.k].n} logged at ${hm(it.t)}`,()=>prev?put(prev):del(it.id))});
-$('#dTimer').addEventListener('click',()=>{const it=read();it.end=null;it.run=true;if($('#st').value===loc(Date.now()))it.t=Date.now();else it.t=Math.min(it.t,Date.now());$('#dlg').close();put(it);toast(`${K[it.k].n} timer started`,()=>del(it.id))});
+$('#dTimer').addEventListener('click',()=>{try{if(pr().show.lock&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>runNotifs())}catch(e){}const it=read();it.end=null;it.run=true;if($('#st').value===loc(Date.now()))it.t=Date.now();else it.t=Math.min(it.t,Date.now());$('#dlg').close();put(it);toast(`${K[it.k].n} timer started`,()=>del(it.id))});
 $('#dDel').addEventListener('click',()=>{const it={...edit};$('#dlg').close();del(it.id);toast('Entry deleted',()=>put(it))});
 $('#tUndo').addEventListener('click',()=>{undo&&undo();undo=null;$('#toast').classList.add('hide')});
 $('#prev').addEventListener('click',()=>{const d=new Date(day);if(view==='week')d.setDate(d.getDate()-7);else if(view==='month'){d.setDate(1);d.setMonth(d.getMonth()-1)}else d.setDate(d.getDate()-1);day=sod(d);render()});
@@ -514,7 +520,7 @@ function growth(all){const svg=$('#gchart');const g=all.filter(i=>i.k==='grow').
 $('#gtW').addEventListener('click',()=>{gm='w';$('#gtW').setAttribute('aria-pressed','true');$('#gtH').setAttribute('aria-pressed','false');render()});
 $('#gtH').addEventListener('click',()=>{gm='h';$('#gtH').setAttribute('aria-pressed','true');$('#gtW').setAttribute('aria-pressed','false');render()});
 {const gro=new ResizeObserver(()=>growth(Object.values(items)));gro.observe($('#gchart'))}
-function pr(){return {...prefs,rem:{feed:0,pump:0,milk:true,...(prefs.rem||{})},show:{feed:true,sleep:true,diaper:true,pump:false,bath:true,temp:true,doc:true,vax:true,grow:true,sec:true,...(prefs.show||{})}}}
+function pr(){return {...prefs,rem:{feed:0,pump:0,milk:true,...(prefs.rem||{})},show:{feed:true,sleep:true,diaper:true,pump:false,bath:true,temp:true,doc:true,vax:true,grow:true,sec:true,lock:true,...(prefs.show||{})}}}
 function age(d){const b=new Date(d+'T00:00'),n=new Date();if(isNaN(b))return '';const days=Math.floor((sod(n)-b.getTime())/864e5);if(days<0)return '';if(days<14)return days===1?'1 day old':days+' days old';if(days<91)return Math.floor(days/7)+' weeks old';let m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;if(m<24)return m+' months old';const y=Math.floor(m/12);return y+' years'+(m%12?' '+m%12+' mo':'')+' old'}
 function hms(ms){const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${m}:${p(x)}`}
 setInterval(()=>{if(!pr().show.sec)return;document.querySelectorAll('[data-live]').forEach(e=>e.textContent=hms(Date.now()-+e.dataset.live))},1000);
@@ -554,6 +560,24 @@ $('#gfrm').addEventListener('submit',e=>{e.preventDefault();const show={};docume
   prefs={...prefs,name:$('#pName').value.trim()||'Baby',dob:$('#pDob').value||'',photo,rem:{feed:+$('#rFeed').value,pump:+$('#rPump').value,milk:$('#rMilk').checked},show};
   $('#gdlg').close();savePrefs();render();remind();toast('Settings saved',null)});
 
+document.addEventListener('click',e=>{const d=e.target.closest('[data-close]')?.closest('dialog');if(d)d.close();if(e.target.tagName==='DIALOG')e.target.close()});
+// lock-screen timers
+const RW={sleep:'Sleeping',feed:'Feeding',pump:'Pumping'};
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+async function runNotifs(runs,refresh){try{
+  runs=runs||Object.values(items).filter(i=>TK.includes(i.k)&&i.run);
+  if(!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;
+  const reg=await navigator.serviceWorker.ready,cur=await reg.getNotifications(),want=pr().show.lock?runs:[],ids=new Set(want.map(r=>'run-'+r.id));
+  for(const n of cur)if(n.tag&&n.tag.startsWith('run-')&&!ids.has(n.tag))n.close();
+  const have=new Set(cur.map(n=>n.tag));
+  for(const r of want){if(have.has('run-'+r.id)&&!(refresh&&!IOS))continue;const el=Date.now()-r.t,h=Math.floor(el/36e5),m=Math.floor(el%36e5/6e4),side=r.k==='feed'?' ('+r.sub+')':r.k==='pump'?' ('+(PS[r.side]||'')+')':'';
+    await reg.showNotification(`${prefs.name||'Baby'} · ${RW[r.k]}${side}`,{tag:'run-'+r.id,body:`${h?h+' hr, ':''}${m} min · since ${hm(r.t)}`,timestamp:r.t,silent:true,renotify:false,requireInteraction:true,icon:prefs.photo||'icon-192.png',badge:'icon-192.png',data:{id:r.id},actions:[{action:'stop',title:'Stop'}]})}
+}catch(e){}}
+setInterval(()=>{if(!document.hidden)runNotifs(null,true)},60000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)runNotifs(null,true)});
+function stopFromNotif(id){const go=()=>{if(items[id]?.run){stop(id);return true}return false};if(!go())setTimeout(go,2500)}
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.stop)stopFromNotif(e.data.stop)});
+{const q=new URLSearchParams(location.search).get('stop');if(q){history.replaceState(null,'',location.pathname);setTimeout(()=>stopFromNotif(q),300)}}
 loadLocal();render();remind();
 
 try{navigator.storage?.persist?.()}catch(e){}
