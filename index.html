@@ -109,6 +109,8 @@ li.e>button{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) aut
 dialog{border:0;border-radius:22px;padding:0;width:min(440px,calc(100% - 24px));background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#0008}
 dialog form{position:relative}dialog h2{padding-right:48px}
+.dt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}@media(max-width:560px){.dt{grid-template-columns:minmax(0,1fr)}}
+input[type=datetime-local]{min-width:0;width:100%;text-align:start}
 .pchk{display:grid;gap:8px}.pchk:empty{display:none}
 .pchk label{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:700;cursor:pointer}
 .pchk label:has(input:checked){border-color:var(--milk);background:color-mix(in srgb,var(--milk) 15%,transparent)}
@@ -215,6 +217,7 @@ form{padding:22px;display:grid;gap:14px}
   <label class="chk"><input type="checkbox" data-s="grow">Growth</label>
   <label class="chk"><input type="checkbox" data-s="sec">Timers with seconds</label>
   <label class="chk"><input type="checkbox" data-s="lock">Running timers on the lock screen (needs notifications on)</label>
+  <p class="lbl" style="margin:0;font-weight:600">App version 17</p>
   <div class="acts"><span></span><button type="submit" class="pri">Save</button></div>
 </form></dialog>
 <dialog id="sdlg"><form id="sfrm">
@@ -303,7 +306,7 @@ form{padding:22px;display:grid;gap:14px}
     <label><input type="radio" name="dp" value="dirty"><span>Dirty</span></label>
     <label><input type="radio" name="dp" value="both"><span>Both</span></label>
   </div>
-  <div class="two">
+  <div class="dt">
     <label class="lbl">Start<input type="datetime-local" id="st"></label>
     <label class="lbl" id="fEnd">End<input type="datetime-local" id="en"></label>
   </div>
