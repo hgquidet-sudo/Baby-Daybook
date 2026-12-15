@@ -109,6 +109,13 @@ li.e>button{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) aut
 dialog{border:0;border-radius:22px;padding:0;width:min(440px,calc(100% - 24px));background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#0008}
 dialog form{position:relative}dialog h2{padding-right:48px}
+.pchk{display:grid;gap:8px}.pchk:empty{display:none}
+.pchk label{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:700;cursor:pointer}
+.pchk label:has(input:checked){border-color:var(--milk);background:color-mix(in srgb,var(--milk) 15%,transparent)}
+.pchk input{width:20px;min-height:20px;height:20px;flex:none;accent-color:var(--milk)}
+.pchk .bad{border:2px solid var(--acc);border-radius:12px;padding:10px 12px;color:var(--acc);font-weight:800;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.pchk .bad button{min-height:36px;background:var(--acc);color:#fff}
+.pchk .warn{background:var(--card);border-radius:12px;padding:10px 12px;font-weight:700}
 .x{position:absolute;top:12px;right:12px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--card);font-size:18px;line-height:1}
 form{padding:22px;display:grid;gap:14px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
@@ -241,6 +248,7 @@ form{padding:22px;display:grid;gap:14px}
     <label><input type="radio" name="milk" value="formula"><span>Formula</span></label>
   </div>
   <p id="fRule" class="lbl" style="margin:0"></p>
+  <div id="fPrep" class="pchk"></div>
   <div id="fLR" class="two"><label class="lbl">Left amount<input type="number" id="aL" inputmode="decimal" min="0" step="any"></label><label class="lbl">Right amount<input type="number" id="aR" inputmode="decimal" min="0" step="any"></label></div>
   <div id="fAmt" class="two"><label class="lbl" id="amtL">Amount<input type="number" id="amt" inputmode="decimal" min="0" step="any" placeholder="e.g. 90"></label>
   <div class="lbl">Unit<div class="seg" id="fUnit"><label><input type="radio" name="un" value="ml"><span>ml</span></label><label><input type="radio" name="un" value="oz"><span>oz</span></label></div></div></div>
@@ -289,6 +297,7 @@ form{padding:22px;display:grid;gap:14px}
     <label class="lbl">Milestone<input id="miName" list="miList" autocomplete="off" placeholder="e.g. First smile"></label>
     <datalist id="miList"><option>First smile</option><option>First laugh</option><option>Holds head up</option><option>Rolls over</option><option>Sits without support</option><option>First tooth</option><option>Crawls</option><option>Pulls to stand</option><option>First steps</option><option>First word</option><option>Waves bye-bye</option><option>Sleeps through the night</option></datalist>
   </div>
+  <label class="lbl" id="fBath">Bath time (minutes)<input type="number" id="bMin" inputmode="numeric" min="1" max="120" step="1" placeholder="e.g. 10"></label>
   <div id="fDiaper" class="seg">
     <label><input type="radio" name="dp" value="wet"><span>Wet</span></label>
     <label><input type="radio" name="dp" value="dirty"><span>Dirty</span></label>
@@ -313,7 +322,7 @@ form{padding:22px;display:grid;gap:14px}
 {
 const $=s=>document.querySelector(s);
 const LIM={breast:2*36e5,formula:2*36e5},MN={breast:'Breast milk',formula:'Formula'};
-const TK=['sleep','feed','pump'],OZ=29.5735,PS={left:'left',right:'right',both:'both sides'};
+const TK=['sleep','feed','pump','bath'],OZ=29.5735,PS={left:'left',right:'right',both:'both sides'};
 const U=()=>prefs.unit==='oz'?'oz':'ml',toU=ml=>U()==='oz'?+(ml/OZ).toFixed(1):Math.round(ml),fa=ml=>`${toU(ml)} ${U()}`;
 const WHY={checkup:'Check-up',vaccine:'Vaccine',sick:'Sick visit',other:'Doctor visit'};
 const LB=0.453592,IN=2.54,WU=()=>prefs.wu==='lb'?'lb':'kg',HU=()=>prefs.hu==='in'?'in':'cm',fw=kg=>WU()==='lb'?(kg/LB).toFixed(1)+' lb':(+kg.toFixed(2))+' kg',fh=cm=>HU()==='in'?(cm/IN).toFixed(1)+' in':(+cm.toFixed(1))+' cm';
@@ -339,7 +348,7 @@ function sync(t){$('#sync').textContent=t}
 
 function label(it){
   if(it.k==='pump')return `Pumped · ${PS[it.side]||'pump'}`+(it.amt?` · ${fa(it.amt)}`:'')+(it.aL&&it.aR?` (L ${fa(it.aL)}, R ${fa(it.aR)})`:'')+(it.end?` · ${dur(it.end-it.t)}`:it.run?' · pumping now':'');
-  if(it.k==='prep')return `Prepared ${MN[it.milk]?.toLowerCase()||'milk'}`+(it.amt?` · ${fa(it.amt)}`:'')+(it.st==='fed'?` · fed ${hm(it.done)}`:it.st==='discarded'?' · discarded':Date.now()>it.t+LIM[it.milk]?' · expired':` · use by ${hm(it.t+LIM[it.milk])}`);
+  if(it.k==='prep')return `Prepared ${MN[it.milk]?.toLowerCase()||'milk'}`+(it.amt?` · ${fa(it.amt)}`:'')+(it.st==='fed'?` · fed ${hm(it.done)}${it.drank&&it.amt&&it.drank<it.amt?` · drank ${fa(it.drank)}, ${fa(it.amt-it.drank)} left over`:''}`:it.st==='discarded'?' · discarded':Date.now()>it.t+LIM[it.milk]?' · expired':` · use by ${hm(it.t+LIM[it.milk])}`);
   if(it.k==='feed'){const s=({left:'Breast · left',right:'Breast · right',bottle:'Bottle',solids:'Solids'}[it.sub]||'Feed')+(it.sub==='bottle'&&it.milk?' · '+MN[it.milk].toLowerCase():'');return s+(it.amt?` · ${fa(it.amt)}`:'')+(it.end?` · ${dur(it.end-it.t)}`:'')}
   if(it.k==='sleep')return 'Sleep'+(it.end?` · ${dur(it.end-it.t)}`:' · sleeping now');
   if(it.k==='diaper')return 'Diaper · '+({wet:'wet',dirty:'dirty',both:'wet + dirty'}[it.dp]||'change');
@@ -348,7 +357,7 @@ function label(it){
   if(it.k==='grow')return 'Growth'+(it.w?' · '+fw(it.w):'')+(it.h?' · '+fh(it.h):'');
   if(it.k==='vax')return `Vaccine · ${it.vn||'—'}`+(it.dose?` · ${it.dose==='booster'?'booster':it.dose+' dose'}`:'')+(it.next?` · next ${new Date(it.next+'T00:00').toLocaleDateString([],{month:'short',day:'numeric'})}`:'');
   if(it.k==='doc')return (WHY[it.why]||'Doctor visit')+(it.who?' · '+it.who:'')+(it.t>Date.now()?' · upcoming':'');
-  if(it.k==='bath')return 'Bath';
+  if(it.k==='bath')return 'Bath'+(it.end?' · '+Math.max(1,Math.round((it.end-it.t)/6e4))+' min':it.run?' · in progress':'');
   if(it.k==='temp')return `Temperature · ${it.c!=null?it.c.toFixed(1)+' °C':'—'}`+(it.c>=FEV?' · fever':'');
   return 'Note';
 }
@@ -368,7 +377,7 @@ function render(){
     el.innerHTML=!l?'':l.run?`<span data-live="${l.t}">${dur(now-l.t)}</span>`:esc(now-(l.end||l.t)>864e5?Math.floor((sod(now)-sod(l.end||l.t))/864e5)+'d ago':dur(now-(l.end||l.t))+' ago')}
   const runs=all.filter(i=>TK.includes(i.k)&&i.run);runNotifs(runs);
   const preps=all.filter(i=>i.k==='prep'&&!i.st).sort((a,b)=>a.t-b.t);
-  $('#run').innerHTML=preps.map(p=>{const left=p.t+LIM[p.milk]-now,bad=left<=0;return `<div class="${bad?'bad':'ok'}">${esc(MN[p.milk]||'Milk')}${p.amt?' '+fa(p.amt):''} · ${bad?'EXPIRED '+dur(-left)+' ago — throw away':'use within '+dur(left)+' (by '+hm(p.t+LIM[p.milk])+')'}${bad?'':`<button data-fed="${esc(p.id)}">Fed</button>`}<button data-dis="${esc(p.id)}">Discard</button></div>`}).join('')+runs.map(r=>`<div>${r.k==='sleep'?'Sleeping':r.k==='pump'?'Pumping ('+esc(PS[r.side]||'')+')':'Feeding ('+esc(r.sub)+')'} · <span data-live="${r.t}">${dur(now-r.t)}</span><button data-stop="${esc(r.id)}">Stop</button></div>`).join('');
+  $('#run').innerHTML=preps.map(p=>{const left=p.t+LIM[p.milk]-now,bad=left<=0;return `<div class="${bad?'bad':'ok'}">${esc(MN[p.milk]||'Milk')}${p.amt?' '+fa(p.amt):''} · ${bad?'EXPIRED '+dur(-left)+' ago — throw away':'use within '+dur(left)+' (by '+hm(p.t+LIM[p.milk])+')'}${bad?'':`<button data-fed="${esc(p.id)}">Fed</button>`}<button data-dis="${esc(p.id)}">Discard</button></div>`}).join('')+runs.map(r=>`<div>${r.k==='sleep'?'Sleeping':r.k==='bath'?'Bath time':r.k==='pump'?'Pumping ('+esc(PS[r.side]||'')+')':'Feeding ('+esc(r.sub)+')'} · <span data-live="${r.t}">${dur(now-r.t)}</span><button data-stop="${esc(r.id)}">Stop</button></div>`).join('');
   timeline(all,now);
   growth(all);
 }
@@ -377,7 +386,7 @@ function open(k,it){
   kind=k;edit=it||null;const f=$('#frm');f.reset();
   $('#dT').textContent=(it?'Edit ':'')+K[k].n.toLowerCase().replace(/^./,c=>c.toUpperCase());
   $('#fFeed').classList.toggle('hide',k!=='feed');$('#fAmt').classList.toggle('hide',!['feed','prep','pump'].includes(k));
-  $('#fDiaper').classList.toggle('hide',k!=='diaper');$('#fEnd').classList.toggle('hide',!TK.includes(k));$('#fPump').classList.toggle('hide',k!=='pump');$('#fLR').classList.toggle('hide',k!=='pump');$('#amtL').classList.toggle('hide',k==='pump');$('#aL').value=it?.aL?toU(it.aL):'';$('#aR').value=it?.aR?toU(it.aR):'';$('#fTemp').classList.toggle('hide',k!=='temp');$('#fDoc').classList.toggle('hide',k!=='doc');$('#fVax').classList.toggle('hide',k!=='vax');$('#fGrow').classList.toggle('hide',k!=='grow');$('#fMed').classList.toggle('hide',k!=='med');$('#fMile').classList.toggle('hide',k!=='mile');$('#mName').value=k==='med'?it?.mn||'':'';$('#mDose').value=k==='med'?it?.dose||'':'';$('#mEvery').value=String(it?.every||0);$('#miName').value=k==='mile'?it?.mn||'':'';(f.querySelector(`[name=wu][value="${WU()}"]`)||{}).checked=true;(f.querySelector(`[name=hu][value="${HU()}"]`)||{}).checked=true;$('#gW').value=it?.w?(WU()==='lb'?+(it.w/LB).toFixed(2):+it.w.toFixed(3)):'';$('#gH').value=it?.h?(HU()==='in'?+(it.h/IN).toFixed(1):+it.h.toFixed(1)):'';$('#vName').value=it?.vn||'';$('#vNext').value=it?.next||'';(f.querySelector(`[name=dose][value="${it?.dose||'1st'}"]`)||{}).checked=true;$('#dName').value=it?.who||(k==='doc'?Object.values(items).filter(i=>i.k==='doc').sort((a,b)=>b.t-a.t)[0]?.who||'':'');$('#dRem').value=it?it.rem||'':(k==='doc'?'both':'');(f.querySelector(`[name=why][value="${it?.why||'checkup'}"]`)||{}).checked=true;$('#fTempNote').classList.toggle('hide',k!=='temp');$('#tmp').value=it?.c!=null?it.c:'';
+  $('#fDiaper').classList.toggle('hide',k!=='diaper');$('#fEnd').classList.toggle('hide',!TK.includes(k)||k==='bath');$('#fPump').classList.toggle('hide',k!=='pump');$('#fLR').classList.toggle('hide',k!=='pump');$('#amtL').classList.toggle('hide',k==='pump');$('#aL').value=it?.aL?toU(it.aL):'';$('#aR').value=it?.aR?toU(it.aR):'';$('#fTemp').classList.toggle('hide',k!=='temp');$('#fBath').classList.toggle('hide',k!=='bath');$('#bMin').value=k==='bath'&&it?.end?Math.max(1,Math.round((it.end-it.t)/6e4)):'';$('#fDoc').classList.toggle('hide',k!=='doc');$('#fVax').classList.toggle('hide',k!=='vax');$('#fGrow').classList.toggle('hide',k!=='grow');$('#fMed').classList.toggle('hide',k!=='med');$('#fMile').classList.toggle('hide',k!=='mile');$('#mName').value=k==='med'?it?.mn||'':'';$('#mDose').value=k==='med'?it?.dose||'':'';$('#mEvery').value=String(it?.every||0);$('#miName').value=k==='mile'?it?.mn||'':'';(f.querySelector(`[name=wu][value="${WU()}"]`)||{}).checked=true;(f.querySelector(`[name=hu][value="${HU()}"]`)||{}).checked=true;$('#gW').value=it?.w?(WU()==='lb'?+(it.w/LB).toFixed(2):+it.w.toFixed(3)):'';$('#gH').value=it?.h?(HU()==='in'?+(it.h/IN).toFixed(1):+it.h.toFixed(1)):'';$('#vName').value=it?.vn||'';$('#vNext').value=it?.next||'';(f.querySelector(`[name=dose][value="${it?.dose||'1st'}"]`)||{}).checked=true;$('#dName').value=it?.who||(k==='doc'?Object.values(items).filter(i=>i.k==='doc').sort((a,b)=>b.t-a.t)[0]?.who||'':'');$('#dRem').value=it?it.rem||'':(k==='doc'?'both':'');(f.querySelector(`[name=why][value="${it?.why||'checkup'}"]`)||{}).checked=true;$('#fTempNote').classList.toggle('hide',k!=='temp');$('#tmp').value=it?.c!=null?it.c:'';
   (f.querySelector(`[name=ps][value="${it?.side||'both'}"]`)||{}).checked=true;(f.querySelector(`[name=un][value="${U()}"]`)||{}).checked=true;
   const lastMilk=Object.values(items).filter(i=>i.milk).sort((a,b)=>b.t-a.t)[0];
   (f.querySelector(`[name=milk][value="${it?.milk||lastMilk?.milk||'formula'}"]`)||{}).checked=true;
@@ -386,13 +395,30 @@ function open(k,it){
   const sub=it?.sub||(lastFeed?{left:'right',right:'left'}[lastFeed.sub]||lastFeed.sub:'left');
   (f.querySelector(`[name=sub][value="${sub}"]`)||{}).checked=true;
   (f.querySelector(`[name=dp][value="${it?.dp||'wet'}"]`)||{}).checked=true;
-  milkUI();
-  $('#amt').value=it?.amt?toU(it.amt):'';$('#st').value=loc(it?.t||Date.now());$('#en').value=it?.end?loc(it.end):'';$('#nt').value=it?.nt||'';
+  usePrep=null;
+  if(!it&&k==='feed'){const ok=actPreps().filter(p=>p.t+LIM[p.milk]>Date.now());if(ok.length||actPreps().length)(f.querySelector('[name=sub][value="bottle"]')||{}).checked=true;if(ok.length)usePrep=(open.pick&&ok.some(p=>p.id===open.pick))?open.pick:ok[0].id}
+  open.pick=null;
+  $('#amt').value=it?.amt?toU(it.amt):'';
+  milkUI();$('#st').value=loc(it?.t||Date.now());$('#en').value=it?.end?loc(it.end):'';$('#nt').value=it?.nt||'';
   $('#dlg').showModal();
 }
-function milkUI(){const f=$('#frm'),sub=f.querySelector('[name=sub]:checked')?.value,show=kind==='prep'||(kind==='feed'&&sub==='bottle'),m=f.querySelector('[name=milk]:checked')?.value||'formula';
+let usePrep=null;
+const actPreps=()=>Object.values(items).filter(i=>i.k==='prep'&&!i.st).sort((a,b)=>b.t-a.t);
+function prepBox(){const box=$('#fPrep'),f=$('#frm'),now=Date.now(),sub=f.querySelector('[name=sub]:checked')?.value,ps=actPreps();
+  if(edit||!ps.length||!(kind==='prep'||(kind==='feed'&&sub==='bottle'))){box.innerHTML='';if(kind!=='feed'||sub!=='bottle')usePrep=null;return}
+  const ok=ps.filter(p=>p.t+LIM[p.milk]>now),bad=ps.filter(p=>p.t+LIM[p.milk]<=now),nm=p=>`${MN[p.milk]}${p.amt?' '+fa(p.amt):''}`;
+  if(kind==='prep'){box.innerHTML=(ok.length?`<div class="warn">⚠ You still have ${ok.map(p=>esc(nm(p))+' ('+dur(p.t+LIM[p.milk]-now)+' left)').join(', ')}. Use it first before preparing more.</div>`:'')+bad.map(p=>`<div class="bad"><span>${esc(nm(p))} expired ${dur(now-p.t-LIM[p.milk])} ago</span><button type="button" data-pdis="${esc(p.id)}">Throw away</button></div>`).join('');return}
+  if(usePrep&&!ok.some(p=>p.id===usePrep))usePrep=null;
+  box.innerHTML=`<div class="lbl">Which milk?</div>`+ok.map(p=>`<label><input type="radio" name="pp" value="${esc(p.id)}"${usePrep===p.id?' checked':''}>Prepared ${esc(nm(p))} · ${dur(p.t+LIM[p.milk]-now)} left (made ${hm(p.t)})</label>`).join('')
+    +`<label><input type="radio" name="pp" value=""${!usePrep?' checked':''}>Other / freshly made bottle</label>`
+    +bad.map(p=>`<div class="bad"><span>⛔ ${esc(nm(p))} expired ${dur(now-p.t-LIM[p.milk])} ago — do not feed</span><button type="button" data-pdis="${esc(p.id)}">Throw away</button></div>`).join('');
+  const sel=items[usePrep];if(sel){(f.querySelector(`[name=milk][value="${sel.milk}"]`)||{}).checked=true;$('#amt').placeholder=sel.amt?`Drank (of ${toU(sel.amt)} ${U()})`:'Amount drank';if(!$('#amt').value&&sel.amt)$('#amt').value=toU(sel.amt)}else $('#amt').placeholder='e.g. 90'}
+$('#fPrep').addEventListener('change',e=>{if(e.target.name==='pp'){usePrep=e.target.value||null;$('#amt').value='';prepBox();milkUI(true)}});
+$('#fPrep').addEventListener('click',e=>{const id=e.target.dataset.pdis;if(id){put({...items[id],st:'discarded',done:Date.now()});toast('Milk thrown away',null);prepBox()}});
+function milkUI(noBox){const f=$('#frm'),sub=f.querySelector('[name=sub]:checked')?.value,show=kind==='prep'||(kind==='feed'&&sub==='bottle'),m=f.querySelector('[name=milk]:checked')?.value||'formula';
   $('#fMilk').classList.toggle('hide',!show);$('#fRule').classList.toggle('hide',kind!=='prep');
   $('#fRule').textContent=kind==='prep'?`${MN[m]}: use within ${LIM[m]/36e5} hours of preparing. You'll see a countdown at the top.`:'';
+  if(!noBox)prepBox();
   if(kind==='prep')$('#st').closest('label').firstChild.textContent='Prepared at';else $('#st').closest('label').firstChild.textContent=TK.includes(kind)?'Start':'Date and time'}
 $('#fFeed').addEventListener('change',milkUI);$('#fMilk').addEventListener('change',milkUI);
 function read(){
@@ -410,7 +436,8 @@ function read(){
   if(kind==='doc'){it.who=$('#dName').value.trim();it.why=f.querySelector('[name=why]:checked')?.value||'checkup';it.rem=$('#dRem').value}
   if(kind==='temp'){const v=parseFloat($('#tmp').value);it.c=isFinite(v)&&v>=30&&v<=45?Math.round(v*10)/10:null}
   if(kind==='pump'){const cv=v=>{v=parseFloat(v);return v>0?(un==='oz'?Math.round(v*OZ*10)/10:v):null};it.aL=cv($('#aL').value);it.aR=cv($('#aR').value);it.side=it.aL&&it.aR?'both':it.aL?'left':it.aR?'right':f.querySelector('[name=ps]:checked')?.value||'both';it.amt=(it.aL||0)+(it.aR||0)||null}
-  if(TK.includes(kind)){it.end=en&&en>t?en:null;if(it.end)it.run=false}
+  if(kind==='bath'){const m=parseInt($('#bMin').value);if(m>0){it.end=t+m*6e4;it.run=false}else{it.end=en&&en>t?en:null;if(it.end)it.run=false}}
+  else if(TK.includes(kind)){it.end=en&&en>t?en:null;if(it.end)it.run=false}
   return it;
 }
 function toast(msg,fn){undo=fn;$('#tUndo').classList.toggle('hide',!fn);$('#tMsg').textContent=msg;$('#toast').classList.remove('hide');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.add('hide'),6000)}
@@ -422,10 +449,14 @@ document.querySelectorAll('.quick button').forEach(b=>b.addEventListener('click'
 }));
 function stop(id){const it={...items[id],end:Date.now(),run:false};put(it);if(it.k==='pump'){open('pump',it);return}toast(`${K[it.k].n} stopped · ${dur(it.end-it.t)}`,()=>put({...it,end:null,run:true}))}
 $('#run').addEventListener('click',e=>{const d=e.target.dataset;if(d.stop)stop(d.stop);
-  if(d.fed){const p={...items[d.fed]},fd={id:uidN(),k:'feed',sub:'bottle',milk:p.milk,amt:p.amt,t:Date.now(),nt:''};put({...p,st:'fed',done:fd.t});put(fd);toast(`Bottle feed logged · ${MN[p.milk]}`,()=>{del(fd.id);put(p)})}
+  if(d.fed){open.pick=d.fed;open('feed')}
   if(d.dis){const p={...items[d.dis]};put({...p,st:'discarded',done:Date.now()});toast('Milk discarded',()=>put(p))}});
 $('#list').addEventListener('click',e=>{const id=e.target.closest('[data-ed]')?.dataset.ed;if(id)open(items[id].k,items[id])});
-$('#frm').addEventListener('submit',e=>{e.preventDefault();const prev=edit&&{...edit},it=read();$('#dlg').close();put(it);toast(prev?'Entry updated':`${K[it.k].n} logged at ${hm(it.t)}`,()=>prev?put(prev):del(it.id))});
+$('#frm').addEventListener('submit',e=>{e.preventDefault();const prev=edit&&{...edit},it=read();
+  if(!prev&&it.k==='feed'&&it.sub==='bottle'&&usePrep&&items[usePrep]){const p={...items[usePrep]};if(p.t+LIM[p.milk]<=Date.now()){toast('That bottle has expired — throw it away',null);prepBox();return}
+    it.milk=p.milk;it.from=p.id;if(!it.amt&&p.amt)it.amt=p.amt;$('#dlg').close();put({...p,st:'fed',done:it.t,drank:it.amt||null});put(it);
+    const left=p.amt&&it.amt?Math.max(0,p.amt-it.amt):0;toast(`Bottle feed logged${left?' · '+fa(left)+' left over, throw away':''}`,()=>{del(it.id);put(p)});return}
+  $('#dlg').close();put(it);toast(prev?'Entry updated':`${K[it.k].n} logged at ${hm(it.t)}`,()=>prev?put(prev):del(it.id))});
 $('#dTimer').addEventListener('click',()=>{try{if(pr().show.lock&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>runNotifs())}catch(e){}const it=read();it.end=null;it.run=true;if($('#st').value===loc(Date.now()))it.t=Date.now();else it.t=Math.min(it.t,Date.now());$('#dlg').close();put(it);toast(`${K[it.k].n} timer started`,()=>del(it.id))});
 $('#dDel').addEventListener('click',()=>{const it={...edit};$('#dlg').close();del(it.id);toast('Entry deleted',()=>put(it))});
 $('#tUndo').addEventListener('click',()=>{undo&&undo();undo=null;$('#toast').classList.add('hide')});
@@ -562,7 +593,7 @@ $('#gfrm').addEventListener('submit',e=>{e.preventDefault();const show={};docume
 
 document.addEventListener('click',e=>{const d=e.target.closest('[data-close]')?.closest('dialog');if(d)d.close();if(e.target.tagName==='DIALOG')e.target.close()});
 // lock-screen timers
-const RW={sleep:'Sleeping',feed:'Feeding',pump:'Pumping'};
+const RW={sleep:'Sleeping',feed:'Feeding',pump:'Pumping',bath:'Bath time'};
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 async function runNotifs(runs,refresh){try{
   runs=runs||Object.values(items).filter(i=>TK.includes(i.k)&&i.run);
