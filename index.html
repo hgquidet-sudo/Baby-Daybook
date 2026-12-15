@@ -217,7 +217,7 @@ form{padding:22px;display:grid;gap:14px}
   <label class="chk"><input type="checkbox" data-s="grow">Growth</label>
   <label class="chk"><input type="checkbox" data-s="sec">Timers with seconds</label>
   <label class="chk"><input type="checkbox" data-s="lock">Running timers on the lock screen (needs notifications on)</label>
-  <p class="lbl" style="margin:0;font-weight:600">App version 18</p>
+  <p class="lbl" style="margin:0;font-weight:600">App version 19</p>
   <div class="acts"><span></span><button type="submit" class="pri">Save</button></div>
 </form></dialog>
 <dialog id="sdlg"><form id="sfrm">
@@ -351,7 +351,7 @@ function sync(t){$('#sync').textContent=t}
 
 function label(it){
   if(it.k==='pump')return `Pumped · ${PS[it.side]||'pump'}`+(it.amt?` · ${fa(it.amt)}`:'')+(it.aL&&it.aR?` (L ${fa(it.aL)}, R ${fa(it.aR)})`:'')+(it.end?` · ${dur(it.end-it.t)}`:it.run?' · pumping now':'');
-  if(it.k==='prep')return `Prepared ${MN[it.milk]?.toLowerCase()||'milk'}`+(it.amt?` · ${fa(it.amt)}`:'')+(it.st==='fed'?` · fed ${hm(it.done)}${it.drank&&it.amt&&it.drank<it.amt?` · drank ${fa(it.drank)}, ${fa(it.amt-it.drank)} left over`:''}`:it.st==='discarded'?' · discarded':Date.now()>it.t+LIM[it.milk]?' · expired':` · use by ${hm(it.t+LIM[it.milk])}`);
+  if(it.k==='prep')return `Prepared ${MN[it.milk]?.toLowerCase()||'milk'}`+(it.amt?` · ${fa(it.amt)}`:'')+(it.st==='fed'?` · finished ${hm(it.done)}`:it.st==='discarded'&&it.drank?` · drank ${fa(it.drank)}, rest discarded`:it.drank&&!it.st?` · drank ${fa(it.drank)}, ${fa(rem(it))} left`:it.st==='discarded'?' · discarded':Date.now()>it.t+LIM[it.milk]?' · expired':` · use by ${hm(it.t+LIM[it.milk])}`);
   if(it.k==='feed'){const s=({left:'Breast · left',right:'Breast · right',bottle:'Bottle',solids:'Solids'}[it.sub]||'Feed')+(it.sub==='bottle'&&it.milk?' · '+MN[it.milk].toLowerCase():'');return s+(it.amt?` · ${fa(it.amt)}`:'')+(it.end?` · ${dur(it.end-it.t)}`:'')}
   if(it.k==='sleep')return 'Sleep'+(it.end?` · ${dur(it.end-it.t)}`:' · sleeping now');
   if(it.k==='diaper')return 'Diaper · '+({wet:'wet',dirty:'dirty',both:'wet + dirty'}[it.dp]||'change');
@@ -380,7 +380,7 @@ function render(){
     el.innerHTML=!l?'':l.run?`<span data-live="${l.t}">${dur(now-l.t)}</span>`:esc(now-(l.end||l.t)>864e5?Math.floor((sod(now)-sod(l.end||l.t))/864e5)+'d ago':dur(now-(l.end||l.t))+' ago')}
   const runs=all.filter(i=>TK.includes(i.k)&&i.run);runNotifs(runs);
   const preps=all.filter(i=>i.k==='prep'&&!i.st).sort((a,b)=>a.t-b.t);
-  $('#run').innerHTML=preps.map(p=>{const left=p.t+LIM[p.milk]-now,bad=left<=0;return `<div class="${bad?'bad':'ok'}">${esc(MN[p.milk]||'Milk')}${p.amt?' '+fa(p.amt):''} · ${bad?'EXPIRED '+dur(-left)+' ago — throw away':'use within '+dur(left)+' (by '+hm(p.t+LIM[p.milk])+')'}${bad?'':`<button data-fed="${esc(p.id)}">Fed</button>`}<button data-dis="${esc(p.id)}">Discard</button></div>`}).join('')+runs.map(r=>`<div>${r.k==='sleep'?'Sleeping':r.k==='bath'?'Bath time':r.k==='pump'?'Pumping ('+esc(PS[r.side]||'')+')':'Feeding ('+esc(r.sub)+')'} · <span data-live="${r.t}">${dur(now-r.t)}</span><button data-stop="${esc(r.id)}">Stop</button></div>`).join('');
+  $('#run').innerHTML=preps.map(p=>{const left=p.t+LIM[p.milk]-now,bad=left<=0;return `<div class="${bad?'bad':'ok'}">${esc(MN[p.milk]||'Milk')}${p.amt?' '+esc(remT(p)):''} · ${bad?'EXPIRED '+dur(-left)+' ago — throw away':'use within '+dur(left)+' (by '+hm(p.t+LIM[p.milk])+')'}${bad?'':`<button data-fed="${esc(p.id)}">Fed</button>`}<button data-dis="${esc(p.id)}">Discard</button></div>`}).join('')+runs.map(r=>`<div>${r.k==='sleep'?'Sleeping':r.k==='bath'?'Bath time':r.k==='pump'?'Pumping ('+esc(PS[r.side]||'')+')':'Feeding ('+esc(r.sub)+')'} · <span data-live="${r.t}">${dur(now-r.t)}</span><button data-stop="${esc(r.id)}">Stop</button></div>`).join('');
   timeline(all,now);
   growth(all);
 }
@@ -406,18 +406,19 @@ function open(k,it){
   $('#dlg').showModal();
 }
 let usePrep=null;
+const rem=p=>p.amt?Math.max(0,Math.round((p.amt-(p.drank||0))*10)/10):null,remT=p=>p.amt?(p.drank?`${fa(rem(p))} left of ${fa(p.amt)}`:fa(p.amt)):'';
 const actPreps=()=>Object.values(items).filter(i=>i.k==='prep'&&!i.st).sort((a,b)=>b.t-a.t);
 function prepBox(){const box=$('#fPrep'),f=$('#frm'),now=Date.now(),sub=f.querySelector('[name=sub]:checked')?.value,ps=actPreps();
   if(edit||!(kind==='prep'||(kind==='feed'&&sub==='bottle'))){box.innerHTML='';if(kind!=='feed'||sub!=='bottle')usePrep=null;return}
   if(!ps.length){usePrep=null;const lf=Object.values(items).filter(i=>i.k==='feed').sort((a,b)=>b.t-a.t)[0];
     box.innerHTML=kind==='feed'?'<div class="warn">✓ Milk check: no prepared bottle is waiting. To track the 2-hour limit, use Prep milk first, then choose that bottle here.</div>':`<div class="warn">✓ Milk check: no other bottle is waiting.${lf?' Last feed '+esc(ago(lf.t))+'.':''}</div>`;return}
-  const ok=ps.filter(p=>p.t+LIM[p.milk]>now),bad=ps.filter(p=>p.t+LIM[p.milk]<=now),nm=p=>`${MN[p.milk]}${p.amt?' '+fa(p.amt):''}`;
+  const ok=ps.filter(p=>p.t+LIM[p.milk]>now),bad=ps.filter(p=>p.t+LIM[p.milk]<=now),nm=p=>`${MN[p.milk]}${p.amt?' '+remT(p):''}`;
   if(kind==='prep'){box.innerHTML=(ok.length?`<div class="warn">⚠ You still have ${ok.map(p=>esc(nm(p))+' ('+dur(p.t+LIM[p.milk]-now)+' left)').join(', ')}. Use it first before preparing more.</div>`:'')+bad.map(p=>`<div class="bad"><span>${esc(nm(p))} expired ${dur(now-p.t-LIM[p.milk])} ago</span><button type="button" data-pdis="${esc(p.id)}">Throw away</button></div>`).join('');return}
   if(usePrep&&!ok.some(p=>p.id===usePrep))usePrep=null;
   box.innerHTML=`<div class="lbl">Which milk?</div>`+ok.map(p=>`<label><input type="radio" name="pp" value="${esc(p.id)}"${usePrep===p.id?' checked':''}>Prepared ${esc(nm(p))} · ${dur(p.t+LIM[p.milk]-now)} left (made ${hm(p.t)})</label>`).join('')
     +`<label><input type="radio" name="pp" value=""${!usePrep?' checked':''}>Other / freshly made bottle</label>`
     +bad.map(p=>`<div class="bad"><span>⛔ ${esc(nm(p))} expired ${dur(now-p.t-LIM[p.milk])} ago — do not feed</span><button type="button" data-pdis="${esc(p.id)}">Throw away</button></div>`).join('');
-  const sel=items[usePrep];if(sel){(f.querySelector(`[name=milk][value="${sel.milk}"]`)||{}).checked=true;$('#amt').placeholder=sel.amt?`Drank (of ${toU(sel.amt)} ${U()})`:'Amount drank';if(!$('#amt').value&&sel.amt)$('#amt').value=toU(sel.amt)}else $('#amt').placeholder='e.g. 90'}
+  const sel=items[usePrep];if(sel){(f.querySelector(`[name=milk][value="${sel.milk}"]`)||{}).checked=true;$('#amt').placeholder=sel.amt?`Drank now (${toU(rem(sel))} ${U()} left)`:'Amount drank';$('#amtL').firstChild.textContent='Amount drank'}else{$('#amt').placeholder='e.g. 90';$('#amtL').firstChild.textContent='Amount'}}
 $('#fPrep').addEventListener('change',e=>{if(e.target.name==='pp'){usePrep=e.target.value||null;$('#amt').value='';prepBox();milkUI(true)}});
 $('#fPrep').addEventListener('click',e=>{const id=e.target.dataset.pdis;if(id){put({...items[id],st:'discarded',done:Date.now()});toast('Milk thrown away',null);prepBox()}});
 function milkUI(noBox){const f=$('#frm'),sub=f.querySelector('[name=sub]:checked')?.value,show=kind==='prep'||(kind==='feed'&&sub==='bottle'),m=f.querySelector('[name=milk]:checked')?.value||'formula';
@@ -459,8 +460,11 @@ $('#run').addEventListener('click',e=>{const d=e.target.dataset;if(d.stop)stop(d
 $('#list').addEventListener('click',e=>{const id=e.target.closest('[data-ed]')?.dataset.ed;if(id)open(items[id].k,items[id])});
 $('#frm').addEventListener('submit',e=>{e.preventDefault();const prev=edit&&{...edit},it=read();
   if(!prev&&it.k==='feed'&&it.sub==='bottle'&&usePrep&&items[usePrep]){const p={...items[usePrep]};if(p.t+LIM[p.milk]<=Date.now()){toast('That bottle has expired — throw it away',null);prepBox();return}
-    it.milk=p.milk;it.from=p.id;if(!it.amt&&p.amt)it.amt=p.amt;$('#dlg').close();put({...p,st:'fed',done:it.t,drank:it.amt||null});put(it);
-    const left=p.amt&&it.amt?Math.max(0,p.amt-it.amt):0;toast(`Bottle feed logged${left?' · '+fa(left)+' left over, throw away':''}`,()=>{del(it.id);put(p)});return}
+    it.milk=p.milk;it.from=p.id;if(!it.amt&&p.amt)it.amt=rem(p);$('#dlg').close();
+    const drank=Math.round(((p.drank||0)+(it.amt||0))*10)/10,np={...p,drank:p.amt?drank:it.amt||null,feeds:[...(p.feeds||[]),it.id]};
+    if(p.amt&&drank<p.amt){put(np);put(it);toast(`Fed ${fa(it.amt)} · ${fa(rem(np))} left in bottle (use by ${hm(p.t+LIM[p.milk])})`,()=>{del(it.id);put(p)})}
+    else{put({...np,st:'fed',done:it.t});put(it);toast('Bottle finished',()=>{del(it.id);put(p)})}
+    return}
   $('#dlg').close();put(it);toast(prev?'Entry updated':`${K[it.k].n} logged at ${hm(it.t)}`,()=>prev?put(prev):del(it.id))});
 $('#dTimer').addEventListener('click',()=>{try{if(pr().show.lock&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>runNotifs())}catch(e){}const it=read();it.end=null;it.run=true;if($('#st').value===loc(Date.now()))it.t=Date.now();else it.t=Math.min(it.t,Date.now());$('#dlg').close();put(it);toast(`${K[it.k].n} timer started`,()=>del(it.id))});
 $('#dDel').addEventListener('click',()=>{const it={...edit};$('#dlg').close();del(it.id);toast('Entry deleted',()=>put(it))});
