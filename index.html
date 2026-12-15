@@ -217,7 +217,7 @@ form{padding:22px;display:grid;gap:14px}
   <label class="chk"><input type="checkbox" data-s="grow">Growth</label>
   <label class="chk"><input type="checkbox" data-s="sec">Timers with seconds</label>
   <label class="chk"><input type="checkbox" data-s="lock">Running timers on the lock screen (needs notifications on)</label>
-  <p class="lbl" style="margin:0;font-weight:600">App version 17</p>
+  <p class="lbl" style="margin:0;font-weight:600">App version 18</p>
   <div class="acts"><span></span><button type="submit" class="pri">Save</button></div>
 </form></dialog>
 <dialog id="sdlg"><form id="sfrm">
@@ -408,7 +408,9 @@ function open(k,it){
 let usePrep=null;
 const actPreps=()=>Object.values(items).filter(i=>i.k==='prep'&&!i.st).sort((a,b)=>b.t-a.t);
 function prepBox(){const box=$('#fPrep'),f=$('#frm'),now=Date.now(),sub=f.querySelector('[name=sub]:checked')?.value,ps=actPreps();
-  if(edit||!ps.length||!(kind==='prep'||(kind==='feed'&&sub==='bottle'))){box.innerHTML='';if(kind!=='feed'||sub!=='bottle')usePrep=null;return}
+  if(edit||!(kind==='prep'||(kind==='feed'&&sub==='bottle'))){box.innerHTML='';if(kind!=='feed'||sub!=='bottle')usePrep=null;return}
+  if(!ps.length){usePrep=null;const lf=Object.values(items).filter(i=>i.k==='feed').sort((a,b)=>b.t-a.t)[0];
+    box.innerHTML=kind==='feed'?'<div class="warn">✓ Milk check: no prepared bottle is waiting. To track the 2-hour limit, use Prep milk first, then choose that bottle here.</div>':`<div class="warn">✓ Milk check: no other bottle is waiting.${lf?' Last feed '+esc(ago(lf.t))+'.':''}</div>`;return}
   const ok=ps.filter(p=>p.t+LIM[p.milk]>now),bad=ps.filter(p=>p.t+LIM[p.milk]<=now),nm=p=>`${MN[p.milk]}${p.amt?' '+fa(p.amt):''}`;
   if(kind==='prep'){box.innerHTML=(ok.length?`<div class="warn">⚠ You still have ${ok.map(p=>esc(nm(p))+' ('+dur(p.t+LIM[p.milk]-now)+' left)').join(', ')}. Use it first before preparing more.</div>`:'')+bad.map(p=>`<div class="bad"><span>${esc(nm(p))} expired ${dur(now-p.t-LIM[p.milk])} ago</span><button type="button" data-pdis="${esc(p.id)}">Throw away</button></div>`).join('');return}
   if(usePrep&&!ok.some(p=>p.id===usePrep))usePrep=null;
@@ -423,7 +425,7 @@ function milkUI(noBox){const f=$('#frm'),sub=f.querySelector('[name=sub]:checked
   $('#fRule').textContent=kind==='prep'?`${MN[m]}: use within ${LIM[m]/36e5} hours of preparing. You'll see a countdown at the top.`:'';
   if(!noBox)prepBox();
   if(kind==='prep')$('#st').closest('label').firstChild.textContent='Prepared at';else $('#st').closest('label').firstChild.textContent=TK.includes(kind)?'Start':'Date and time'}
-$('#fFeed').addEventListener('change',milkUI);$('#fMilk').addEventListener('change',milkUI);
+$('#fFeed').addEventListener('change',()=>milkUI());$('#fMilk').addEventListener('change',()=>milkUI());
 function read(){
   const f=$('#frm'),un=f.querySelector('[name=un]:checked')?.value||'ml',am=$('#amt').value?(un==='oz'?Math.round(+$('#amt').value*OZ*10)/10:+$('#amt').value):null;if(un!==U()){prefs.unit=un;savePrefs()}
   const t=new Date($('#st').value).getTime()||Date.now(),en=$('#en').value?new Date($('#en').value).getTime():null;
