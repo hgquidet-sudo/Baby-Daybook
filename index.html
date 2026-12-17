@@ -36,10 +36,11 @@ header{background:var(--band);padding:calc(26px + env(safe-area-inset-top)) 0 30
 #due{display:grid;gap:8px;margin-top:14px}
 #due div{background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 16px;font-weight:800;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
 #due div.bad{background:var(--acc);color:#fff}
-#gdlg .chk{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
-#gdlg .chk input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--acc)}
-#gdlg h3{margin:6px 0 0;font:600 18px Fredoka,sans-serif}
-#gdlg form{max-height:85vh;overflow:auto}
+#rdlg .chk,#gdlg .chk{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
+#rdlg .chk input,#gdlg .chk input{width:22px;min-height:22px;height:22px;flex:none;accent-color:var(--acc)}
+#rdlg h3,#gdlg h3{margin:6px 0 0;font:600 18px Fredoka,sans-serif}
+#gdlg form,#rdlg form{max-height:85vh;overflow:auto}
+.rchk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}@media(max-width:420px){.rchk{grid-template-columns:minmax(0,1fr)}}
 .since{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px}
 .since div{background:var(--bg);border-radius:18px;padding:12px 14px}
 .since b{display:block;font:600 24px/1.15 Fredoka,sans-serif}
@@ -147,7 +148,7 @@ form{padding:22px;display:grid;gap:14px}
   <div class="top">
     <button id="prof" aria-label="Baby profile and settings"><span id="av"></span><span><h1><span id="name">Baby</span>’s daybook</h1>
     <span class="sub" id="today">Today</span></span></button>
-    <div class="hb"><button class="sync" id="syncB"><span id="sync">Saved on this phone</span> · Sync</button><button class="sync" id="setB">Settings</button></div>
+    <div class="hb"><button class="sync" id="syncB"><span id="sync">Saved on this phone</span> · Sync</button><button class="sync" id="setB">Settings</button><button class="sync" id="repB">Doctor report</button></div>
   </div>
   <div id="due"></div>
   <div class="quick">
@@ -217,8 +218,30 @@ form{padding:22px;display:grid;gap:14px}
   <label class="chk"><input type="checkbox" data-s="grow">Growth</label>
   <label class="chk"><input type="checkbox" data-s="sec">Timers with seconds</label>
   <label class="chk"><input type="checkbox" data-s="lock">Running timers on the lock screen (needs notifications on)</label>
-  <p class="lbl" style="margin:0;font-weight:600">App version 19</p>
+  <p class="lbl" style="margin:0;font-weight:600">App version 21</p>
   <div class="acts"><span></span><button type="submit" class="pri">Save</button></div>
+</form></dialog>
+<dialog id="rdlg"><form id="rfrm">
+  <button type="button" class="x" aria-label="Close" data-close>✕</button>
+  <h2>Doctor report</h2>
+  <p class="lbl" style="margin:0;font-weight:600">Makes a PDF to show or send to the doctor.</p>
+  <label class="lbl">Period<select id="rP"><option value="birth">Since birth</option><option value="lastdoc">Since last doctor visit</option><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option><option value="custom">Custom dates</option></select></label>
+  <div class="two"><label class="lbl">From<input type="date" id="rF"></label><label class="lbl">To<input type="date" id="rT"></label></div>
+  <h3>Include</h3>
+  <div class="rchk">
+  <label class="chk"><input type="checkbox" data-r="profile" checked>Baby profile</label>
+  <label class="chk"><input type="checkbox" data-r="growth" checked>Growth (weight, height, chart)</label>
+  <label class="chk"><input type="checkbox" data-r="feed" checked>Feeding</label>
+  <label class="chk"><input type="checkbox" data-r="diaper" checked>Diapers</label>
+  <label class="chk"><input type="checkbox" data-r="sleep" checked>Sleep</label>
+  <label class="chk"><input type="checkbox" data-r="temp" checked>Temperature</label>
+  <label class="chk"><input type="checkbox" data-r="med" checked>Medicines given</label>
+  <label class="chk"><input type="checkbox" data-r="vax" checked>Vaccines</label>
+  <label class="chk"><input type="checkbox" data-r="mile" checked>Milestones</label>
+  </div>
+  <p class="lbl" id="rMsg" style="margin:0;font-weight:700"></p>
+  <a id="rLink" class="hide btn" href="#" style="justify-self:start">Download PDF again</a>
+  <div class="acts"><span></span><button type="submit" class="pri" id="rGo">Create PDF</button></div>
 </form></dialog>
 <dialog id="sdlg"><form id="sfrm">
   <button type="button" class="x" aria-label="Close" data-close>✕</button>
@@ -398,7 +421,7 @@ function open(k,it){
   const sub=it?.sub||(lastFeed?{left:'right',right:'left'}[lastFeed.sub]||lastFeed.sub:'left');
   (f.querySelector(`[name=sub][value="${sub}"]`)||{}).checked=true;
   (f.querySelector(`[name=dp][value="${it?.dp||'wet'}"]`)||{}).checked=true;
-  usePrep=null;
+  usePrep=null;$('#amtL').firstChild.textContent=k==='prep'?'Amount prepared':'Amount';
   if(!it&&k==='feed'){const ok=actPreps().filter(p=>p.t+LIM[p.milk]>Date.now());if(ok.length||actPreps().length)(f.querySelector('[name=sub][value="bottle"]')||{}).checked=true;if(ok.length)usePrep=(open.pick&&ok.some(p=>p.id===open.pick))?open.pick:ok[0].id}
   open.pick=null;
   $('#amt').value=it?.amt?toU(it.amt):'';
@@ -409,11 +432,11 @@ let usePrep=null;
 const rem=p=>p.amt?Math.max(0,Math.round((p.amt-(p.drank||0))*10)/10):null,remT=p=>p.amt?(p.drank?`${fa(rem(p))} left of ${fa(p.amt)}`:fa(p.amt)):'';
 const actPreps=()=>Object.values(items).filter(i=>i.k==='prep'&&!i.st).sort((a,b)=>b.t-a.t);
 function prepBox(){const box=$('#fPrep'),f=$('#frm'),now=Date.now(),sub=f.querySelector('[name=sub]:checked')?.value,ps=actPreps();
-  if(edit||!(kind==='prep'||(kind==='feed'&&sub==='bottle'))){box.innerHTML='';if(kind!=='feed'||sub!=='bottle')usePrep=null;return}
-  if(!ps.length){usePrep=null;const lf=Object.values(items).filter(i=>i.k==='feed').sort((a,b)=>b.t-a.t)[0];
+  if(edit||!(kind==='prep'||(kind==='feed'&&sub==='bottle'))){box.innerHTML='';if(kind!=='prep')$('#amtL').firstChild.textContent='Amount';if(kind!=='feed'||sub!=='bottle')usePrep=null;return}
+  if(!ps.length){usePrep=null;$('#amtL').firstChild.textContent=kind==='prep'?'Amount prepared':'Amount';const lf=Object.values(items).filter(i=>i.k==='feed').sort((a,b)=>b.t-a.t)[0];
     box.innerHTML=kind==='feed'?'<div class="warn">✓ Milk check: no prepared bottle is waiting. To track the 2-hour limit, use Prep milk first, then choose that bottle here.</div>':`<div class="warn">✓ Milk check: no other bottle is waiting.${lf?' Last feed '+esc(ago(lf.t))+'.':''}</div>`;return}
   const ok=ps.filter(p=>p.t+LIM[p.milk]>now),bad=ps.filter(p=>p.t+LIM[p.milk]<=now),nm=p=>`${MN[p.milk]}${p.amt?' '+remT(p):''}`;
-  if(kind==='prep'){box.innerHTML=(ok.length?`<div class="warn">⚠ You still have ${ok.map(p=>esc(nm(p))+' ('+dur(p.t+LIM[p.milk]-now)+' left)').join(', ')}. Use it first before preparing more.</div>`:'')+bad.map(p=>`<div class="bad"><span>${esc(nm(p))} expired ${dur(now-p.t-LIM[p.milk])} ago</span><button type="button" data-pdis="${esc(p.id)}">Throw away</button></div>`).join('');return}
+  if(kind==='prep'){$('#amtL').firstChild.textContent='Amount prepared';box.innerHTML=(ok.length?`<div class="warn">⚠ You still have ${ok.map(p=>esc(nm(p))+' ('+dur(p.t+LIM[p.milk]-now)+' left)').join(', ')}. Use it first before preparing more.</div>`:'')+bad.map(p=>`<div class="bad"><span>${esc(nm(p))} expired ${dur(now-p.t-LIM[p.milk])} ago</span><button type="button" data-pdis="${esc(p.id)}">Throw away</button></div>`).join('');return}
   if(usePrep&&!ok.some(p=>p.id===usePrep))usePrep=null;
   box.innerHTML=`<div class="lbl">Which milk?</div>`+ok.map(p=>`<label><input type="radio" name="pp" value="${esc(p.id)}"${usePrep===p.id?' checked':''}>Prepared ${esc(nm(p))} · ${dur(p.t+LIM[p.milk]-now)} left (made ${hm(p.t)})</label>`).join('')
     +`<label><input type="radio" name="pp" value=""${!usePrep?' checked':''}>Other / freshly made bottle</label>`
@@ -618,6 +641,85 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)runNotifs(n
 function stopFromNotif(id){const go=()=>{if(items[id]?.run){stop(id);return true}return false};if(!go())setTimeout(go,2500)}
 navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.stop)stopFromNotif(e.data.stop)});
 {const q=new URLSearchParams(location.search).get('stop');if(q){history.replaceState(null,'',location.pathname);setTimeout(()=>stopFromNotif(q),300)}}
+// ---- doctor report ----
+function ageAt(dob,ref){const b=new Date(dob+'T00:00'),n=new Date(ref);if(isNaN(b))return '';const days=Math.floor((sod(n)-b.getTime())/864e5);if(days<0)return '';if(days<14)return days===1?'1 day':days+' days';if(days<91)return Math.floor(days/7)+' weeks '+(days%7?days%7+' days':'').trim();let m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth();if(n.getDate()<b.getDate())m--;if(m<24)return m+' months';const y=Math.floor(m/12);return y+' years'+(m%12?' '+m%12+' months':'')}
+const RS=[['profile','Baby profile'],['growth','Growth (weight and height)'],['feed','Feeding'],['diaper','Diapers'],['sleep','Sleep'],['temp','Temperature'],['med','Medicines given'],['vax','Vaccines'],['mile','Milestones']];
+const ymd=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+function rRange(v){const now=Date.now(),all=Object.values(items),first=all.length?Math.min(...all.map(i=>i.t)):now;let a;
+  if(v==='birth')a=prefs.dob?new Date(prefs.dob+'T00:00').getTime():first;
+  else if(v==='lastdoc'){const d=all.filter(i=>i.k==='doc'&&i.t<sod(now)).sort((x,y)=>y.t-x.t)[0];a=d?d.t:(prefs.dob?new Date(prefs.dob+'T00:00').getTime():first)}
+  else a=sod(now)-(+v-1)*864e5;
+  return [ymd(a),ymd(now)]}
+function rOpen(){const P=prefs.rep||{};$('#rP').value=P.p||'birth';const [a,b]=rRange($('#rP').value);$('#rF').value=a;$('#rT').value=b;
+  document.querySelectorAll('#rdlg [data-r]').forEach(c=>c.checked=P.sec?P.sec.includes(c.dataset.r):true);$('#rMsg').textContent='';$('#rLink').classList.add('hide');$('#rdlg').showModal()}
+let libP=null;
+function loadLibs(){if(window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API.autoTable)return Promise.resolve();
+  const ld=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load '+src));document.head.appendChild(s)});
+  return libP=libP||ld('jspdf.min.js').then(()=>ld('jspdf.autotable.min.js'))}
+const san=t=>String(t??'').replace(/[^\x20-\x7E\xA0-\xFF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\n]/g,'');
+function makeReport(from,to,sec){
+  const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=210,M=14,CW=W-2*M,INK=[43,29,58],MUT=[109,92,124],ACC=[226,74,80],BAND=[255,217,194];
+  const a=new Date(from+'T00:00').getTime(),b=new Date(to+'T00:00').getTime()+864e5,now=Date.now(),END=Math.min(b,now);
+  const all=Object.values(items).sort((x,y)=>x.t-y.t),inP=all.filter(i=>i.t>=a&&i.t<b),nd=Math.max(1,Math.round((Math.min(b,sod(now)+864e5)-a)/864e5));
+  const D=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}),DT=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric'})+', '+hm(t);
+  let y=0;
+  const need=h=>{if(y+h>282){doc.addPage();y=18}};
+  const H=t=>{need(26);y+=4;doc.setFillColor(...ACC);doc.rect(M,y-4,2.2,6.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...INK);doc.text(san(t),M+5,y+1);y+=7};
+  const P=(t,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||10);doc.setTextColor(...(o.c||INK));const L=doc.splitTextToSize(san(t),CW);need(L.length*4.6);doc.text(L,M,y);y+=L.length*4.6+(o.gap??1.5)};
+  const KV=rows=>{const cw=CW/Math.min(4,rows.length);need(14);rows.forEach(([k,v],i)=>{const x=M+(i%4)*cw;if(i&&i%4===0){y+=14;need(14)}doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MUT);doc.text(san(k),x,y);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...INK);doc.text(doc.splitTextToSize(san(v),cw-3)[0],x,y+5.5)});y+=12};
+  const T=(head,body,o={})=>{if(!body.length){P(o.empty||'None recorded in this period.',{c:MUT});return}
+    doc.autoTable({startY:y,head:[head.map(san)],body:body.map(r=>r.map(san)),margin:{left:M,right:M,top:16},theme:'grid',styles:{font:'helvetica',fontSize:8.5,cellPadding:1.6,textColor:INK,lineColor:[230,215,205],lineWidth:.2},headStyles:{fillColor:BAND,textColor:INK,fontStyle:'bold'},alternateRowStyles:{fillColor:[255,248,242]},didParseCell:o.cell});y=doc.lastAutoTable.finalY+5};
+  // header band
+  doc.setFillColor(...BAND);doc.rect(0,0,W,40,'F');let tx=M;
+  if(sec.includes('profile')&&prefs.photo){try{doc.addImage(prefs.photo,'JPEG',M,8,24,24);tx=M+29}catch(e){}}
+  doc.setTextColor(...INK);doc.setFont('helvetica','bold');doc.setFontSize(19);doc.text(doc.splitTextToSize(san((prefs.name||'Baby')),W-tx-M)[0],tx,16);
+  doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.text(san('Doctor visit report · '+D(a)+' – '+D(b-864e5)+' ('+nd+' day'+(nd>1?'s':'')+')'),tx,23);
+  doc.setFontSize(9);doc.setTextColor(...MUT);doc.text(san((prefs.dob?'Born '+D(new Date(prefs.dob+'T00:00'))+' · age '+ageAt(prefs.dob,b-864e5)+' · ':'')+'Prepared '+D(now)+', '+hm(now)+' from Baby daybook'),tx,29);
+  y=50;
+  const grow=all.filter(i=>i.k==='grow'&&(i.w||i.h)&&i.t<b),lw=[...grow].reverse().find(i=>i.w),lh=[...grow].reverse().find(i=>i.h);
+  if(sec.includes('profile')){H('Baby profile');KV([['Name',prefs.name||'—'],['Birth date',prefs.dob?D(new Date(prefs.dob+'T00:00')):'—'],['Age',prefs.dob?ageAt(prefs.dob,b-864e5):'—'],['Latest weight',lw?fw(lw.w)+' ('+DT(lw.t).split(',')[0]+')':'—'],['Latest height',lh?fh(lh.h)+' ('+DT(lh.t).split(',')[0]+')':'—']]);}
+  if(sec.includes('growth')){H('Growth');
+    const rows=grow.filter(i=>i.t>=a||i===grow.filter(g=>g.t<a).at(-1));let pw=null,ph=null;
+    const body=rows.map(i=>{const r=[D(i.t),i.w?fw(i.w):'',i.w&&pw?(i.w-pw>=0?'+':'-')+fw(Math.abs(i.w-pw)):'',i.h?fh(i.h):'',i.h&&ph?(i.h-ph>=0?'+':'-')+fh(Math.abs(i.h-ph)):'',i.nt||''];if(i.w)pw=i.w;if(i.h)ph=i.h;return r});
+    T(['Date','Weight','Change','Height','Change','Notes'],body);
+    const wp=rows.filter(i=>i.w);if(wp.length>1){need(52);const x0=M+12,x1=W-M,y0=y+2,y1=y+40,ts=wp.map(i=>i.t),vs=wp.map(i=>WU()==='lb'?i.w/LB:i.w),tn=Math.min(...ts),tx2=Math.max(...ts),vn=Math.min(...vs),vx=Math.max(...vs),pad=(vx-vn)*.15||.5;
+      const X=t=>x0+(t-tn)/((tx2-tn)||1)*(x1-x0),Y=v=>y1-(v-(vn-pad))/((vx+pad)-(vn-pad))*(y1-y0);
+      doc.setDrawColor(230,215,205);doc.setLineWidth(.2);doc.setFontSize(7.5);doc.setTextColor(...MUT);doc.setFont('helvetica','normal');
+      [vn-pad,(vn+vx)/2,vx+pad].forEach(v=>{doc.line(x0,Y(v),x1,Y(v));doc.text((+v.toFixed(1))+'',x0-2,Y(v)+1,{align:'right'})});
+      doc.text('Weight ('+WU()+')',x0,y0-1.5);doc.text(D(tn),x0,y1+4);doc.text(D(tx2),x1,y1+4,{align:'right'});
+      doc.setDrawColor(138,79,214);doc.setLineWidth(.8);for(let k=1;k<wp.length;k++)doc.line(X(ts[k-1]),Y(vs[k-1]),X(ts[k]),Y(vs[k]));
+      doc.setFillColor(138,79,214);wp.forEach((i,k)=>doc.circle(X(ts[k]),Y(vs[k]),1.1,'F'));y=y1+9}}
+  const days=[];for(let t=a;t<END;t=sod(t+864e5*1.5))days.push(t);
+  const feeds=inP.filter(i=>i.k==='feed'),dps=inP.filter(i=>i.k==='diaper'),sls=all.filter(i=>i.k==='sleep'&&i.end&&i.end>a&&i.t<b);
+  const clip=(i,s,e)=>Math.max(0,Math.min(e,i.end)-Math.max(s,i.t));
+  if(sec.includes('feed')){H('Feeding');const br=feeds.filter(i=>i.sub==='left'||i.sub==='right'),bo=feeds.filter(i=>i.sub==='bottle'),so=feeds.filter(i=>i.sub==='solids'),vol=bo.reduce((s,i)=>s+(+i.amt||0),0),bm=bo.filter(i=>i.milk==='breast').reduce((s,i)=>s+(+i.amt||0),0),fm=bo.filter(i=>i.milk==='formula').reduce((s,i)=>s+(+i.amt||0),0);
+    let gap=0,gs=null;for(let k=1;k<feeds.length;k++){const g=feeds[k].t-feeds[k-1].t;if(g>gap){gap=g;gs=feeds[k-1].t}}
+    const bmin=br.filter(i=>i.end).reduce((s,i)=>s+(i.end-i.t),0);
+    KV([['Total feeds',feeds.length+''],['Feeds per day',(Math.round(feeds.length/nd*10)/10)+''],['Bottle volume per day',vol?fa(vol/nd):'—'],['Longest gap',gap?dur(gap):'—']]);
+    P(`Breastfeeding: ${br.length} feeds (left ${br.filter(i=>i.sub==='left').length}, right ${br.filter(i=>i.sub==='right').length})${bmin?', '+dur(bmin)+' total':''}.  Bottle: ${bo.length} feeds${vol?', '+fa(vol)+' total':''}${bm?' (breast milk '+fa(bm):''}${bm&&fm?', ':bm?')':''}${fm?(bm?'':' (')+'formula '+fa(fm)+')':''}.${so.length?'  Solids: '+so.length+'.':''}${gap?'  Longest gap started '+DT(gs)+'.':''}`)}
+  if(sec.includes('diaper')){H('Diapers');const w=dps.filter(i=>i.dp!=='dirty').length,d=dps.filter(i=>i.dp!=='wet').length;KV([['Total changes',dps.length+''],['Wet per day',(Math.round(w/nd*10)/10)+''],['Dirty per day',(Math.round(d/nd*10)/10)+''],['Wet / dirty total',w+' / '+d]])}
+  if(sec.includes('sleep')){H('Sleep');const tot=sls.reduce((s,i)=>s+clip(i,a,b),0),lon=sls.reduce((m,i)=>Math.max(m,i.end-i.t),0);KV([['Total sleep',dur(tot)],['Sleep per day',dur(tot/nd)],['Longest stretch',lon?dur(lon):'—'],['Sleeps logged',sls.length+'']])}
+  const dc=[sec.includes('feed')&&['Feeds',d=>feeds.filter(i=>i.t>=d&&i.t<d+864e5).length+''],sec.includes('feed')&&['Bottle vol.',d=>{const v=feeds.filter(i=>i.t>=d&&i.t<d+864e5).reduce((s,i)=>s+(+i.amt||0),0);return v?fa(v):''}],sec.includes('diaper')&&['Wet',d=>dps.filter(i=>i.t>=d&&i.t<d+864e5&&i.dp!=='dirty').length+''],sec.includes('diaper')&&['Dirty',d=>dps.filter(i=>i.t>=d&&i.t<d+864e5&&i.dp!=='wet').length+''],sec.includes('sleep')&&['Sleep',d=>{const v=sls.reduce((s,i)=>s+clip(i,d,sod(d+864e5*1.5)),0);return v?dur(v):''}]].filter(Boolean);
+  if(dc.length&&days.length){H('Day by day');T(['Date',...dc.map(c=>c[0])],[...days].reverse().map(d=>[new Date(d).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}),...dc.map(c=>c[1](d))]))}
+  if(sec.includes('temp')){H('Temperature');const tp=inP.filter(i=>i.k==='temp'&&i.c!=null);if(tp.length)P(`${tp.length} readings · highest ${Math.max(...tp.map(i=>i.c)).toFixed(1)} °C · ${tp.filter(i=>i.c>=FEV).length} at 38.0 °C or above.`,{c:MUT});
+    T(['Date and time','Temperature','','Notes'],tp.map(i=>[DT(i.t),i.c.toFixed(1)+' °C',i.c>=FEV?'FEVER':'',i.nt||'']),{cell:h=>{if(h.section==='body'&&h.column.index===2&&h.cell.raw==='FEVER'){h.cell.styles.textColor=ACC;h.cell.styles.fontStyle='bold'}}})}
+  if(sec.includes('med')){H('Medicines given');T(['Date and time','Medicine','Dose','Notes'],inP.filter(i=>i.k==='med').map(i=>[DT(i.t),i.mn||'',i.dose||'',i.nt||'']))}
+  if(sec.includes('vax')){H('Vaccines');const vx=all.filter(i=>i.k==='vax'&&i.t<b);T(['Date given','Vaccine','Dose','Notes'],vx.map(i=>[D(i.t),i.vn||'',i.dose==='booster'?'Booster':i.dose?i.dose+' dose':'',i.nt||'']),{empty:'No vaccines recorded yet.'});
+    const nx=vx.filter(i=>i.next&&!vx.some(j=>j.vn===i.vn&&j.t>i.t));if(nx.length)P('Next doses due: '+nx.map(i=>(i.vn||'Vaccine')+' on '+D(new Date(i.next+'T00:00'))).join('; ')+'.',{b:true})}
+  if(sec.includes('mile')){H('Milestones');T(['Date','Milestone','Notes'],inP.filter(i=>i.k==='mile').map(i=>[D(i.t),i.mn||'',i.nt||'']))}
+  const n=doc.getNumberOfPages();for(let k=1;k<=n;k++){doc.setPage(k);doc.setFontSize(8);doc.setTextColor(...MUT);doc.setFont('helvetica','normal');doc.text(san((prefs.name||'Baby')+' · Baby daybook report'),M,292);doc.text(`Page ${k} of ${n}`,W-M,292,{align:'right'})}
+  return doc}
+$('#repB').addEventListener('click',rOpen);
+$('#rP').addEventListener('change',()=>{if($('#rP').value!=='custom'){const [a,b]=rRange($('#rP').value);$('#rF').value=a;$('#rT').value=b}});
+['#rF','#rT'].forEach(s=>$(s).addEventListener('input',()=>{$('#rP').value='custom'}));
+$('#rfrm').addEventListener('submit',async e=>{e.preventDefault();const sec=[...document.querySelectorAll('#rdlg [data-r]:checked')].map(c=>c.dataset.r),from=$('#rF').value,to=$('#rT').value;
+  if(!sec.length){$('#rMsg').textContent='Tick at least one section.';return}if(!from||!to||from>to){$('#rMsg').textContent='Check the dates: From must be before To.';return}
+  prefs.rep={p:$('#rP').value,sec};saveLocal();$('#rMsg').textContent='Making the PDF…';$('#rGo').disabled=true;
+  try{await loadLibs();const doc=makeReport(from,to,sec),fn=`${(prefs.name||'Baby').split(' ')[0].replace(/[^\w-]/g,'')||'Baby'}-doctor-report-${to}.pdf`,blob=doc.output('blob'),file=new File([blob],fn,{type:'application/pdf'});
+    const url=URL.createObjectURL(blob);$('#rLink').href=url;$('#rLink').download=fn;$('#rLink').classList.remove('hide');$('#rMsg').textContent='PDF ready: '+fn;
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fn})}catch(x){}}else $('#rLink').click()}
+  catch(x){$('#rMsg').textContent='Could not make the PDF. Check the internet connection once so the PDF tools can download, then try again.'}
+  $('#rGo').disabled=false});
 loadLocal();render();remind();
 
 try{navigator.storage?.persist?.()}catch(e){}
